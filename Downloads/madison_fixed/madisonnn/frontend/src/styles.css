@@ -1,0 +1,204 @@
+/* ── Tailwind base (preflight disabled via important:true in tailwind.config) ── */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── PrimeNG theme overrides to match the design system ── */
+:root {
+  --p-primary-color:        #2E6DA4;
+  --p-primary-contrast-color: #ffffff;
+  --p-surface-0:            #ffffff;
+  --p-surface-50:           #F4F8FC;
+  --p-surface-100:          #EBF3FB;
+  --p-surface-border:       #D0DFF0;
+  --p-text-color:           #1A2B3C;
+  --p-text-muted-color:     #6B7C93;
+  --p-focus-ring-color:     rgba(46, 109, 164, 0.25);
+  --p-border-radius:        10px;
+  --font-family:            'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Body */
+body {
+  font-family: var(--font-family);
+  background-color: #F4F8FC;
+  color: #1A2B3C;
+  margin: 0;
+}
+
+/* ── p-tabmenu active indicator ── */
+.p-tabmenu .p-tabmenuitem.p-highlight .p-menuitem-link {
+  border-bottom-color: #2E6DA4 !important;
+  color: #2E6DA4 !important;
+  font-weight: 600;
+}
+
+.p-tabmenu .p-menuitem-link {
+  padding: 0.875rem 1.25rem;
+  color: #6B7C93;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+
+.p-tabmenu .p-menuitem-link:not(.p-disabled):hover {
+  color: #2E6DA4;
+  background: transparent;
+}
+
+/* ── p-drawer header ── */
+.p-drawer-header {
+  border-bottom: 1px solid #D0DFF0;
+  padding: 1.25rem 1.5rem;
+}
+
+.p-drawer-content {
+  padding: 1.5rem;
+}
+
+/* ── p-table tweaks ── */
+.p-datatable .p-datatable-thead > tr > th {
+  background: #F4F8FC;
+  color: #6B7C93;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #D0DFF0;
+  padding: 0.75rem 1rem;
+}
+
+.p-datatable .p-datatable-tbody > tr > td {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid #EBF3FB;
+  color: #1A2B3C;
+  font-size: 0.875rem;
+}
+
+.p-datatable .p-datatable-tbody > tr:hover > td {
+  background: #F4F8FC;
+}
+
+/* ── p-button primary ── */
+.p-button {
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+}
+
+/* ── p-inputtext ── */
+.p-inputtext,
+.p-dropdown,
+.p-multiselect,
+.p-inputnumber-input {
+  border-radius: 10px;
+  border-color: #D0DFF0;
+  font-size: 0.875rem;
+  color: #1A2B3C;
+}
+
+.p-inputtext:focus,
+.p-dropdown:not(.p-disabled).p-focus,
+.p-multiselect:not(.p-disabled).p-focus {
+  border-color: #2E6DA4;
+  box-shadow: 0 0 0 3px rgba(46, 109, 164, 0.15);
+}
+
+/* ── p-toast ── */
+.p-toast {
+  z-index: 9999;
+}
+
+/* ── Form field spacing ── */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin-bottom: 1.25rem;
+}
+
+.form-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #1A2B3C;
+}
+
+/* ── Loading spinner overlay ── */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  border-radius: 16px;
+}
+
+/* ── Schedule / Calendar grid ── */
+.schedule-grid {
+  display: grid;
+  grid-template-columns: 60px repeat(7, 1fr);
+  gap: 0;
+}
+
+.schedule-time-slot {
+  height: 60px;
+  border-right: 1px solid #D0DFF0;
+  border-bottom: 1px solid #EBF3FB;
+  display: flex;
+  align-items: flex-start;
+  padding: 4px 8px;
+  font-size: 0.6875rem;
+  color: #6B7C93;
+}
+
+.schedule-cell {
+  height: 60px;
+  border-right: 1px solid #EBF3FB;
+  border-bottom: 1px solid #EBF3FB;
+  position: relative;
+}
+
+.schedule-cell:last-child {
+  border-right: none;
+}
+
+.surgery-block {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  overflow: hidden;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  z-index: 2;
+}
+
+.surgery-block:hover {
+  opacity: 0.85;
+}
+
+/* ── Rounded containers (table wrappers, cards, dialogs) ── */
+.bg-surface.rounded-md,
+.bg-surface.rounded-lg {
+  border-radius: 16px;
+}
+
+/* ── Scrollbar styling ── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D0DFF0;
+  border-radius: 3px;
+}

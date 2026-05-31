@@ -1,0 +1,109 @@
+// Prisma schema — OR Scheduler (v2 — MILP optimizer)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ExperienceLevel {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum SurgeryType {
+  ELECTIVE
+  URGENT
+}
+
+enum SurgeryStatus {
+  PENDING
+  SCHEDULED
+  CANCELLED
+}
+
+enum Sex {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Doctor {
+  id              String          @id @default(uuid())
+  name            String
+  birthDate       DateTime
+  specialty       String
+  experienceLevel ExperienceLevel
+  surgeries       Surgery[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+model Patient {
+  id        String    @id @default(uuid())
+  name      String
+  age       Int
+  sex       Sex
+  surgeries Surgery[]
+  hpr       HPR?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Room {
+  id                   String    @id @default(uuid())
+  name                 String
+  supportedSpecialties String[]
+  available            Boolean   @default(true)
+  surgeries            Surgery[]
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}
+
+model Surgery {
+  id               String        @id @default(uuid())
+  patientId        String
+  specialty        String
+  duration         Int
+  urgencyLevel     Int
+  delayRisk        Float
+  type             SurgeryType
+  status           SurgeryStatus @default(PENDING)
+  isFixed          Boolean       @default(false)
+  assignedDoctorId String?
+  assignedRoomId   String?
+  scheduledStart   DateTime?
+  scheduledEnd     DateTime?
+  patient          Patient       @relation(fields: [patientId], references: [id])
+  doctor           Doctor?       @relation(fields: [assignedDoctorId], references: [id])
+  room             Room?         @relation(fields: [assignedRoomId], references: [id])
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+model HPR {
+  id            String   @id @default(uuid())
+  patientId     String   @unique
+  priorityScore Float
+  patient       Patient  @relation(fields: [patientId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+/// Histórico de execuções do otimizador MILP
+model OptimizationLog {
+  id             String   @id @default(uuid())
+  triggeredBy    String
+  surgeryId      String?
+  status         String
+  durationMs     Int
+  scheduledCount Int?
+  failedCount    Int?
+  objectiveValue Float?
+  errorMsg       String?
+  createdAt      DateTime @default(now())
+}
