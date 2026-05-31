@@ -78,13 +78,20 @@ def fetch_rooms(conn) -> list[Room]:
 
 
 def fetch_surgeries(conn) -> list[Surgery]:
+    """
+    Devolve as cirurgias que ainda precisam de ser agendadas:
+    - Electivas (isFixed = FALSE)
+    - Fixas que ainda não têm hora marcada (scheduledStart IS NULL)
+    Exclui as fixas já agendadas, que são tratadas separadamente.
+    """
     with conn.cursor() as cur:
         cur.execute("""
             SELECT id, "patientId", specialty, duration, "urgencyLevel", "delayRisk",
                    type, status, "isFixed", "assignedDoctorId", "assignedRoomId",
                    "scheduledStart", "scheduledEnd", "createdAt"
             FROM "Surgery"
-            WHERE status != 'CANCELLED'
+            WHERE status <> 'CANCELLED'
+              AND ("isFixed" = FALSE OR "scheduledStart" IS NULL)
             ORDER BY "createdAt"
         """)
         rows = cur.fetchall()
@@ -102,6 +109,48 @@ def fetch_surgeries(conn) -> list[Surgery]:
             type=row.get("type", "ELECTIVE"),
             status=row.get("status", "PENDING"),
             is_fixed=bool(row.get("isFixed", False)),
+            assigned_doctor_id=row.get("assignedDoctorId"),
+            assigned_room_id=row.get("assignedRoomId"),
+            scheduled_start=_to_utc(row.get("scheduledStart")),
+            scheduled_end=_to_utc(row.get("scheduledEnd")),
+            created_at=_to_utc(row.get("createdAt")) or datetime.now(timezone.utc),
+        ))
+    return surgeries
+
+
+def fetch_fixed_surgeries(conn) -> List[Surgery]:
+    """
+    Devolve todas as cirurgias fixas que já estão agendadas (com hora marcada)
+    e que ainda não foram canceladas nem terminaram.
+    Estas cirurgias serão respeitadas como imutáveis pelo otimizador.
+    """
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT id, "patientId", specialty, duration, "urgencyLevel", "delayRisk",
+                   type, status, "isFixed", "assignedDoctorId", "assignedRoomId",
+                   "scheduledStart", "scheduledEnd", "createdAt"
+            FROM "Surgery"
+            WHERE "isFixed" = TRUE
+              AND "scheduledStart" IS NOT NULL
+              AND status <> 'CANCELLED'
+              AND "scheduledEnd" >= NOW()   -- ignora as que já terminaram
+            ORDER BY "scheduledStart"
+        """)
+        rows = cur.fetchall()
+    surgeries = []
+    for row in rows:
+        if not row.get("id") or not row.get("specialty") or not row.get("duration"):
+            continue
+        surgeries.append(Surgery(
+            id=row["id"],
+            patient_id=row.get("patientId", ""),
+            specialty=row["specialty"],
+            duration=row["duration"],
+            urgency_level=row.get("urgencyLevel", 1),
+            delay_risk=float(row.get("delayRisk", 0.0)),
+            type=row.get("type", "FIXED"),
+            status=row.get("status", "SCHEDULED"),
+            is_fixed=True,
             assigned_doctor_id=row.get("assignedDoctorId"),
             assigned_room_id=row.get("assignedRoomId"),
             scheduled_start=_to_utc(row.get("scheduledStart")),

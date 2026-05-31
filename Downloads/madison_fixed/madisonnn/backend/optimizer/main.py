@@ -22,6 +22,7 @@ from db import (
     fetch_doctors,
     fetch_rooms,
     fetch_surgeries,
+    fetch_fixed_surgeries,            # ← NOVA
     get_connection,
     write_optimization_log,
 )
@@ -98,46 +99,45 @@ async def optimize(req: OptimizeRequest) -> OptimizeResponse:
         conn = get_connection()
         doctors = fetch_doctors(conn)
         rooms = fetch_rooms(conn)
-        surgeries = fetch_surgeries(conn)
-        conn.close()
-        conn = None
+        surgeries = fetch_surgeries(conn)                # eletivas e já agendadas (não fixas)
+        fixed_surgeries = fetch_fixed_surgeries(conn)    # fixas ativas com hora marcada
+        all_surgeries = surgeries + fixed_surgeries       # lista completa para o otimizador
 
         log.info(
-            "Loaded: %d doctors, %d rooms, %d surgeries",
-            len(doctors),
-            len(rooms),
-            len(surgeries),
+            "Loaded: %d doctors, %d rooms, %d surgeries (%d elective + %d fixed)",
+            len(doctors), len(rooms), len(all_surgeries),
+            len(surgeries), len(fixed_surgeries),
         )
 
-        if not surgeries:
-            conn = get_connection()
+        if not all_surgeries:
+            conn2 = get_connection()
             log_id = write_optimization_log(
-                conn,
+                conn2,
                 triggered_by=req.triggeredBy,
                 surgery_id=req.surgeryId,
                 status="SUCCESS",
                 duration_ms=0,
                 error_msg="No surgeries",
             )
-            conn.commit()
-            conn.close()
+            conn2.commit()
+            conn2.close()
             return OptimizeResponse(success=True, status="SUCCESS", logId=log_id)
 
         # ✅ Chamada ao scheduler MILP – devolve (assignments, unscheduled_ids, objective)
         with ThreadPoolExecutor(max_workers=1) as ex:
             future = ex.submit(
                 schedule_surgeries,
-                surgeries,      # 1º argumento
-                doctors,        # 2º
-                rooms,          # 3º
-                None,           # start_date não usado
+                all_surgeries,   # <-- lista completa (fixas + eletivas)
+                doctors,
+                rooms,
+                None,            # start_date não usado
             )
             assignments, unscheduled_ids, objective = future.result(timeout=60)
 
-        # Persistir o plano — agora passamos a lista de cirurgias para corrigir fixas
+        # Persistir o plano — passamos a lista completa para corrigir fixas
         conn = get_connection()
         try:
-            apply_schedule(conn, assignments, unscheduled_ids, surgeries)
+            apply_schedule(conn, assignments, unscheduled_ids, all_surgeries)
             conn.commit()
         except Exception:
             conn.rollback()
@@ -146,7 +146,7 @@ async def optimize(req: OptimizeRequest) -> OptimizeResponse:
         duration_ms = int((time.time() - t0) * 1000)
 
         # Contagem de cirurgias efectivamente reagendadas (excluindo fixas que já tinham hora)
-        fixed_ids = {s.id for s in surgeries if s.is_fixed and s.scheduled_start}
+        fixed_ids = {s.id for s in all_surgeries if s.is_fixed and s.scheduled_start}
         new_sched = [a for a in assignments if a.surgery_id not in fixed_ids]
 
         log.info(
